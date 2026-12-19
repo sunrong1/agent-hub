@@ -1,0 +1,20 @@
+[Unit]
+Description=Agent Hub (sidecar harness + MCP, single process)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/hub
+EnvironmentFile=/opt/hub/.env
+Environment=PYTHONPATH=/opt/hub/src
+ExecStart=/opt/hub/venv/bin/python -m hub.main
+Restart=on-failure
+RestartSec=5
+MemoryMax=1G
+# 与 uvicorn timeout_graceful_shutdown=10 匹配：30s 内必须退干净，不再靠默认 90s SIGKILL
+TimeoutStopSec=30
+CPUQuota=150%
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

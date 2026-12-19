@@ -1,0 +1,11 @@
+# 模板：复制到 ~/.hermes/hermes_otel.yaml 并 chmod 600，填入真实 admin_secret
+# dev 侧 x-project-name: hermes-dev；claw 侧改为 hermes-claw（endpoint 相同，走 OTLP 隧道）
+# 必须用 backends 列表模式：单后端 env 模式(OTEL_PHOENIX_ENDPOINT)不带凭据且与 backends 冲突
+backends:
+  - type: phoenix
+    endpoint: http://127.0.0.1:6006/v1/traces
+    headers:
+      Authorization: "Bearer <PHOENIX_ADMIN_SECRET>"   # 真实值在 ~/.hermes/hermes_otel.yaml(0600)
+      x-project-name: hermes-dev
+common_attributes:
+  hermes.instance: dev

@@ -1,0 +1,18 @@
+venv/
+__pycache__/
+*.pyc
+.env
+*.db
+*.db-*
+dev/
+*.bak-*
+draft_*.json
+var/
+web/node_modules/
+web/dist/
+# 个人文档（仅本地保留，不随公开仓库分发）
+CLAUDE.md
+ACTION_GUIDE.md
+docs/BENEFITS.md
+# 个人提示词档案（环境注入，不入库）
+personal/

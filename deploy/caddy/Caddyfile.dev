@@ -1,0 +1,26 @@
+# dev 上的 /etc/caddy/Caddyfile 站点段（省略发行版默认的 :80 file_server 段）
+# 注意：phoenix.sunrong.site 目前无 DNS，Let's Encrypt 会持续 429；加 DNS 或删除该站点
+phoenix.sunrong.site {
+    reverse_proxy 127.0.0.1:6006
+}
+
+dev.sunrong.site {
+    handle /console* {
+        reverse_proxy 127.0.0.1:8010
+    }
+    handle /api/v1/status* {
+        reverse_proxy 127.0.0.1:8010
+    }
+    handle /api/v1/proposals* {
+        reverse_proxy 127.0.0.1:8010
+    }
+    handle /api/v1/tunables* {
+        reverse_proxy 127.0.0.1:8010
+    }
+    handle /api/v1/engineering* {
+        reverse_proxy 127.0.0.1:8010
+    }
+    handle {
+        reverse_proxy 127.0.0.1:6006
+    }
+}

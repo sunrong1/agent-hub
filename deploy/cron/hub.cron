@@ -1,0 +1,4 @@
+# dev crontab 中与 hub / Phoenix 相关的条目（其余为云厂商 agent，勿动）
+0 3 * * * /usr/local/bin/hub-backup.sh
+20 3 * * * /usr/local/bin/phoenix-backup.sh
+*/30 * * * * /usr/local/bin/phoenix-watermark.sh

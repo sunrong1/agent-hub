@@ -1,0 +1,22 @@
+[Unit]
+Description=Phoenix (Arize) observability server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/phoenix
+Environment=PHOENIX_WORKING_DIR=/opt/phoenix-data
+EnvironmentFile=/opt/phoenix/auth.env
+Environment=PHOENIX_PORT=6006
+Environment=PHOENIX_GRPC_PORT=4317
+ExecStart=/opt/phoenix/venv/bin/phoenix serve --no-internet
+Restart=on-failure
+RestartSec=5
+MemoryMax=1G
+# 即使应用绑 0.0.0.0，也只允许本机访问（systemd cgroup 级网络限制）
+IPAddressAllow=localhost
+IPAddressDeny=any
+StandardOutput=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,29 @@
+# MiniMax-M4 第二意见（2026-12-11T18:02:14.715499）
+
+## 送审材料
+
+## 反思 daily:2026-12-06（2026-12-06T06:46:45.820Z, status=new）
+发现: {"note": "（降级模板版，选手不可用）运行统计：\n{\n \"eval_runs\": 4,\n \"eval_ok\": 4,\n \"verifier_pass\": 2,\n \"verifier_fail\": 3,\n \"calls_harvested\": 108,\n \"plans_approved\": 0\n}", "stats": {"eval_runs": 4, "eval_ok": 4, "verifier_pass": 2, "verifier_fail": 3, "calls_harvested": 108, "plans_approved": 0}, "degraded": true}
+提案: None
+
+## 反思 daily:2026-12-08（2026-12-08T14:34:00.167Z, status=new）
+发现: {"note": "（降级模板版，选手不可用）运行统计：\n{\n \"eval_runs\": 4,\n \"eval_ok\": 4,\n \"verifier_pass\": 2,\n \"verifier_fail\": 0,\n \"calls_harvested\": 161,\n \"plans_approved\": 0\n}", "stats": {"eval_runs": 4, "eval_ok": 4, "verifier_pass": 2, "verifier_fail": 0, "calls_harvested": 161, "plans_approved": 0}, "degraded": true}
+提案: None
+
+## 反思 daily:2026-12-09（2026-12-09T14:30:56.746Z, status=new）
+发现: {"note": "# 反思笔记 — 个人运行系统（2026-12-09）\n\n数据来源：eval_runs=15, eval_ok=14, verifier_pass=2, verifier_fail=0, calls_harvested=253, plans_approved=2。本笔记全部数字由上述字段推算，未引用任何被门禁拦截的历史数值，故无需作废标注。\n\n## 一、做对了什么\n\n1. **评测吞吐稳定**：15 次 eval 中 14 次 OK（93.3%），harness 分发/记录主链路本期未出现系统性中断。\n2. **verifier 判定零失败**：2 判 2 过、0 fail——已进入 verifier 层的样本没有写违规，红线\"MCP 写入不得绕过 verifier\"在有记录的样本上守住了。\n3. **遥测收割闭环在转**：calls_harvested=253（约 16.9 次调用/run），成本账本与 span 采集链路有实际产出，不是空转。\n\n## 二、做错了什么\n\n1. **verifier 覆盖率过低**：15 次 eval 只有 2 次产生判定（13.3%），13 次 run 未经过 verifier 检验。\n   根因假设：评测题以只读题为主、缺对抗/写入型题目；或 verifier 并非全任务挂接而是按题可选，默认路径 fail-open——两种都指向题库与挂接策略，而非 verifier 本身失灵。\n2. **1 次 eval 不 OK 且无归因记录**：eval_runs−eval_ok=1，但给定数据里没有该 run 的失败分类。\n   根因假设：失败发生在 adapter 超时/崩溃层，未落 span 或未落台账——若属实即违反\"任何失败不得静默、降级必须留痕\"红线。\n3. **计划与执行脱节**：plans_approved=2 对 eval_runs=15，多数 run 并非由已批准计划驱动。\n   根因假设：plan 节律（日/周）与 eval batch 触发（cron/手动重跑）是两条独立管线，缺少\"run 必须引用 approved plan\"的关联字段，导致无法从数据上证明执行有规划依据。\n\n## 三、改进提案\n\n1. **补对抗题，提 verifier 覆盖率**：下个 batch 起，每批评测至少含 2 道写入/对抗题（只打 verifier 层，隔离生产写工具）。验证方式：下期报表新增字段 verifier_judged/eval_runs，目标 ≥ 30%（本期 13.3%）。\n2. **复盘该失败 run 并补留痕**：定位 15−14=1 的那条 run，确认其在 eval_runs 表与 spans 中是否有失败记录及分类（timeout/crash/gate）。验证方式：能给出 run_id + 失败分类；若查无记录，则补一条\"失败必落台账\"的回归测试并跑通。\n3. **加 verifier fail-open 断言**：pipeline 中强制——任务声明含写工具而无对应 verifier 判定记录时，该 batch 标记 not-ok 并落 span。验证方式：构造一个带写工具、无 verifier 记录的假任务，`PYTHONPATH=src venv/bin/pytest -q` 新增用例通过且现有 14/15 口径不回退。", "stats": {"eval_runs": 15, "eval_ok": 14, "verifier_pass": 2, "verifier_fail": 0, "calls_harvested": 253, "plans_approved": 2}, "degraded": false}
+提案: [{"id": "p1", "text": "**补对抗题，提 verifier 覆盖率**：下个 batch 起，每批评测至少含 2 道写入/对抗题（只打 verifier 层，隔离生产写工具）。验证方式：下期报表新增字段 verifier_judged/eval_runs，目标 ≥ 30%（本期 13.3%）。", "status": "approved", "decided_at": "2026-12-10T12:31:06Z", "decision_note": "max爸爸口头批准（工作台会话代执行，2026-12-10）"}, {"id": "p2", "text": "**复盘该失败 run 并补留痕**：定位 15−14=1 的那条 run，确认其在 eval_runs 表与 spans 中是否有失败记录及分类（timeout/crash/gate）。验证方式：能给出 run_id + 失败分类；若查无记录，则补一条\"失败必落台账\"的回归测试并跑通。", "status": "approved", "decided_at": "2026-12-10T13:31:51Z", "decision_note": "max爸爸指令'执行P2'代批准（工作台会话，2026-12-10）"}, {"id": "p3", "text": "**加 verifier fail-open 断言**：pipeline 中强制——任务声明含写工具而无对应 verifier 判定记录时，该 batch 标记 not-ok 并落 span。验证方式：构造一个带写工具、无 verifier 记录的假任务，`PYTHONPATH=src venv/bin/pytest -q` 新增用例通过且现有 14/15 口径不回退。", "status": "approved", "decided_at": "2026-12-10T13:38:17Z", "decision_note": "max爸爸指令'继续做P3'代批准（工作台会话，2026-12-10）"}]
+
+## 反思 daily:2026-12-10（2026-12-10T14:31:22.166Z, status=new）
+发现: {"note": "# 反思笔记 · 2026-12-10（周四）\n\n## 做对了什么\n1. **评测闭环无静默**：eval_runs=2，verifier_judged=2，每 run 都落判决，没有不判而过的 run。\n2. **观察面厚实**：calls_harvested=722，traces 全量留痕，失败归因有素材可查。\n3. **失败不被抹平**：verifier_fail=1 被如实记入台账，而不是在统计里消失。\n\n## 做错了什么\n1. **台账不闭合**：verifier_fail=1 与 eval_ok=2、eval_runs=2 并存（判决总数 3 > 运行数 2），违反\"fail 应使 batch not-ok\"的断言（旧值·已作废）。\n   根因假设：p2 历史回填的判决与当日判决混在同一统计窗口（按判决时间取样，未按 batch 归属隔离）；或 verifier 在 batch 层与探针层双挂、缺统一归因键。\n2. **722 → 2，转化 0.3%**：harvest 的调用几乎没回流成评测/对抗题样本，采集本身成了目的，是在堆日志不是蒸馏信号。\n   根因假设：harvest 与 eval 集之间没有 curation/抽样漏斗，只有\"收\"没有\"选\"。\n3. **plans_approved=0**：提案→批准环节今日空转。\n   根因假设：周四为固定晚下班日（22:10 到家，晚间不可排任务），批准窗口既没排进晚间也没挂到次日 07:30 晨间，节奏缝隙吞掉了动作。\n\n## 改进提案\n1. **P0 台账不变量断言**：读数处加两条不变量——pass+fail ≤ eval_runs、verifier_fail>0 ⇒ batch not-ok；破即落 span 并标 not-ok。验证：先写失败 pytest 用例（TDD 红），修复转绿；明日数据两不变量自洽。\n2. **P1 判决来源隔离**：判决加 source 维度（当日/回填）分列计数。验证：明日数据出现独立计数且总和与全量对账一致。\n3. **P2 批准窗口贴节奏**：周二/四禁排晚间批准，改挂次日 07:30 晨间触发；plans_approved=0 且无排期时必须带原因标签落台账。验证：7 日滚动 ≥1 次批准，或每个 0 都有留痕原因。\n\n## 视角校准（每日三问）\n① **添砖还是堆熵**：闭环判决和 722 条 traces 是基座；但 0.3% 转化率和不自洽的台账数字是未蒸馏的沉积——在 P0/P1 落地前，今日偏堆熵一侧。\n② **多兜住一类失败、多留下留痕**：有。新暴露的一类失败恰是\"台账不一致\"本身（fail 未反映进 batch 状态）；留痕是这行可对账的明细与 span。\n③ **不确定性 → 可验证的确定性**：\"2 个 run 为何出 3 条判决\"今日转化为两条可证伪的确定性：不变量断言（P0）与判决来源维度（P1），明日数据即可验证，不靠现场解释。", "stats": {"eval_runs": 2, "eval_ok": 2, "verifier_pass": 2, "verifier_fail": 1, "calls_harvested": 722, "verifier_judged": 2, "plans_approved": 0}, "degraded": false, "degraded_reason": null}
+提案: [{"id": "p1", "text": "**P0 台账不变量断言**：读数处加两条不变量——pass+fail ≤ eval_runs、verifier_fail>0 ⇒ batch not-ok；破即落 span 并标 not-ok。验证：先写失败 pytest 用例（TDD 红），修复转绿；明日数据两不变量自洽。", "status": "pending", "decided_at": null, "decision_note": null}, {"id": "p2", "text": "**P1 判决来源隔离**：判决加 source 维度（当日/回填）分列计数。验证：明日数据出现独立计数且总和与全量对账一致。", "status": "pending", "decided_at": null, "decision_note": null}, {"id": "p3", "text": "**P2 批准窗口贴节奏**：周二/四禁排晚间批准，改挂次日 07:30 晨间触发；plans_approved=0 且无排期时必须带原因标签落台账。验证：7 日滚动 ≥1 次批准，或每个 0 都有留痕原因。", "status": "pending", "decided_at": null, "decision_note": null}]
+
+## 审阅报告
+
+盲区：12/9以2判2过宣称红线守住，样本小且未解释12/6的3次fail；调用多≠全量留痕，2/722也不能称转化率（调用、run、样本异单位）。eval_ok可能仅指执行成功；plans与runs无关联键，不能判脱节。
+
+矛盾：12/6已出现4 run、5判决，12/9未追；12/10称2 run均已判却有3判决。12/9三项于12/10获批，14:31仍记plans_approved=0，且p1–p3跨日复用。窗口、层级、ID未定义；pass+fail≤runs、fail⇒not-ok仅在单run单判决且同batch时成立。
+
+优先级：①p1先，但改成run/batch/verdict关联、唯一性、引用完整性断言；②p2次之，补三类ID及时间；③p3最后，批准节奏非当前可信度瓶颈。
+
+加固：报表入口设对账闸门，缺ID、重复、孤儿判决、状态冲突即拒发并落span。
